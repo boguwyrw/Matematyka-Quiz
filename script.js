@@ -113,7 +113,10 @@ async function generateNewTask() {
       body: JSON.stringify({ topic: "geometria płaska" })
     });
 
-    if (!response.ok) throw new Error("Błąd podczas połączenia z AI");
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(`HTTP ${response.status}: ${errorData}`);
+    }
 
     const newQ = await response.json();
     newQ.id = quizData.length + 1;
@@ -153,7 +156,7 @@ async function generateNewTask() {
     }
 
   } catch (err) {
-    alert("Nie udało się wygenerować nowego zadania. Upewnij się, że wkleiłeś poprawny link w stałej WORKER_URL oraz klucz GEMINI_API_KEY w Cloudflare.");
+    alert("Błąd generowania zadania:\n" + err.message);
     console.error(err);
   } finally {
     btn.disabled = false;
