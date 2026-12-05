@@ -1,7 +1,6 @@
-// ADRES TWOJEGO WORKERA CLOUDFLARE (wklej tutaj swój prawdziwy link z Cloudflare)
+
 const WORKER_URL = "https://ai-quiz-worker.boguwyrw.workers.dev";
 
-// Początkowe pytania statyczne
 const quizData = [
   {
     id: 1,
@@ -18,27 +17,12 @@ const quizData = [
     correct: 0,
     hint: "Suma kątów przyległych wynosi $180^\\circ$. Ułóż równanie $x + (x + 40^\\circ) = 180^\\circ$.",
     explanation: "$2x + 40^\\circ = 180^\\circ \\implies 2x = 140^\\circ \\implies x = 70^\\circ$."
-  },
-  {
-    id: 3,
-    question: "W trójkącie równoramiennym kąt między ramionami ma miarę $50^\\circ$. Ile wynosi miara kąta przy podstawie?",
-    options: ["65°", "50°", "80°", "130°"],
-    correct: 0,
-    hint: "Suma kątów w trójkącie to $180^\\circ$, a kąty przy podstawie są równe.",
-    explanation: "$(180^\\circ - 50^\\circ) / 2 = 130^\\circ / 2 = 65^\\circ$."
-  },
-  {
-    id: 4,
-    question: "Ile wynosi miara jednego kąta wewnętrznego w sześciokącie foremnym?",
-    options: ["120°", "108°", "135°", "720°"],
-    correct: 0,
-    hint: "Wzór na kąt wewnętrzny n-kąta foremnego to $((n-2) \\cdot 180^\\circ) / n$.",
-    explanation: "Dla $n=6$: $((6-2) \\cdot 180^\\circ) / 6 = (4 \\cdot 180^\\circ) / 6 = 720^\\circ / 6 = 120^\\circ$."
   }
 ];
 
 let userScore = 0;
 
+// Inicjalizacja quizu
 function initQuiz() {
   const container = document.getElementById('quiz-container');
   container.innerHTML = '';
@@ -50,6 +34,7 @@ function initQuiz() {
     card.id = `card-${index}`;
 
     let optionsHTML = '';
+
     q.options.forEach((opt, optIdx) => {
       optionsHTML += `<button class="btn-option" onclick="checkAnswer(${index}, ${optIdx}, this)">${opt}</button>`;
     });
@@ -65,6 +50,7 @@ function initQuiz() {
         <strong>Wyjaśnienie:</strong> ${q.explanation}
       </div>
     `;
+
     container.appendChild(card);
   });
 
@@ -73,6 +59,7 @@ function initQuiz() {
   }
 }
 
+// Sprawdzanie odpowiedzi
 function checkAnswer(qIdx, selectedIdx, btn) {
   const q = quizData[qIdx];
   const card = document.getElementById(`card-${qIdx}`);
@@ -90,35 +77,110 @@ function checkAnswer(qIdx, selectedIdx, btn) {
   }
 
   document.getElementById(`exp-${qIdx}`).style.display = 'block';
+
   if (window.MathJax) {
     MathJax.typesetPromise();
   }
 }
 
+// Wyświetlanie podpowiedzi
 function toggleHint(qIdx) {
   const hintBox = document.getElementById(`hint-${qIdx}`);
-  hintBox.style.display = hintBox.style.display === 'block' ? 'none' : 'block';
+
+  hintBox.style.display =
+    hintBox.style.display === 'block' ? 'none' : 'block';
 }
 
+// Normalizacja treści zadania
+function normalizeQuestion(question) {
+  return question
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/[$?!]/g, '')
+    .trim();
+}
+
+// Sprawdzanie duplikatów
+function isDuplicate(question) {
+  const normalized = normalizeQuestion(question);
+
+  return quizData.some(q =>
+    normalizeQuestion(q.question) === normalized
+  );
+}
+
+// Generowanie nowego zadania
 async function generateNewTask() {
   const btn = document.getElementById('generate-ai-btn');
   const originalText = btn.innerHTML;
+
   btn.disabled = true;
   btn.innerHTML = `<span class="loader"></span> Generowanie...`;
 
-  try {
-    const response = await fetch(WORKER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: "geometria płaska" })
-    });
+  const maxAttempts = 3;
 
-    if (!response.ok) {
-      const errorData = await response.text();
-      throw new Error(`HTTP ${response.status}: ${errorData}`);
+  try {
+    let newQ = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+
+      const response = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          topic: "geometria płaska",
+          previousQuestions: quizData.map(q => q.question)
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+
+        throw new Error(
+          `HTTP ${response.status}: ${errorData}`
+        );
+      }
+
+      const candidate = await response.json();
+
+      if (
+        !candidate ||
+        typeof candidate.question !== 'string' ||
+        !candidate.question.trim() ||
+        !Array.isArray(candidate.options) ||
+        candidate.options.length !== 4 ||
+        !candidate.options.every(opt => typeof opt === 'string') ||
+        !Number.isInteger(candidate.correct) ||
+        candidate.correct < 0 ||
+        candidate.correct > 3 ||
+        typeof candidate.hint !== 'string' ||
+        typeof candidate.explanation !== 'string'
+      ) {
+        console.warn("Nieprawidłowa struktura zadania.");
+        continue;
+      }
+
+      if (isDuplicate(candidate.question)) {
+        console.warn(
+          `Wykryto duplikat. Próba ${attempt}/${maxAttempts}`
+        );
+
+        continue;
+      }
+
+      newQ = candidate;
+      break;
     }
 
-    const newQ = await response.json();
+    if (!newQ) {
+      throw new Error(
+        "Nie udało się wygenerować nowego, unikalnego zadania po 3 próbach."
+      );
+    }
+
     newQ.id = quizData.length + 1;
     quizData.push(newQ);
 
@@ -126,18 +188,22 @@ async function generateNewTask() {
 
     const container = document.getElementById('quiz-container');
     const qIdx = quizData.length - 1;
-    
+
     const card = document.createElement('div');
     card.className = 'card';
     card.id = `card-${qIdx}`;
 
     let optionsHTML = '';
+
     newQ.options.forEach((opt, optIdx) => {
       optionsHTML += `<button class="btn-option" onclick="checkAnswer(${qIdx}, ${optIdx}, this)">${opt}</button>`;
     });
 
     card.innerHTML = `
-      <div class="question-title">${newQ.id}. ${newQ.question} <span style="font-size:0.8rem; background:#8b5cf6; color:#fff; padding:2px 6px; border-radius:4px;">AI</span></div>
+      <div class="question-title">
+        ${newQ.id}. ${newQ.question}
+        <span style="font-size:0.8rem; background:#8b5cf6; color:#fff; padding:2px 6px; border-radius:4px;">AI</span>
+      </div>
       <div class="options-grid">${optionsHTML}</div>
       <div class="action-row">
         <button class="btn btn-hint" onclick="toggleHint(${qIdx})">💡 Podpowiedź</button>
@@ -149,7 +215,10 @@ async function generateNewTask() {
     `;
 
     container.appendChild(card);
-    card.scrollIntoView({ behavior: 'smooth' });
+
+    card.scrollIntoView({
+      behavior: 'smooth'
+    });
 
     if (window.MathJax) {
       MathJax.typesetPromise();
@@ -158,11 +227,12 @@ async function generateNewTask() {
   } catch (err) {
     alert("Błąd generowania zadania:\n" + err.message);
     console.error(err);
+
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalText;
   }
 }
 
-// Uruchomienie inicjalizacji quizu po załadowaniu drzewa DOM
+// Uruchomienie quizu
 window.onload = initQuiz;
