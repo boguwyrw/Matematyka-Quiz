@@ -181,8 +181,29 @@ async function generateNewTask() {
       );
     }
 
-    newQ.id = quizData.length + 1;
-    quizData.push(newQ);
+    newQ.options = newQ.options.map(option => {
+      option = option.trim();
+
+      if (/\$|\\\(|\\\[/.test(option)) {
+        return option;
+      }
+
+      const wrappedText = option.match(/^\\text\{([\s\S]*)\}$/);
+    
+      if (wrappedText && /\\(?:sqrt|frac|dfrac|tfrac)\b/.test(wrappedText[1])) {
+        option = wrappedText[1].replace(
+          /\s+(mm|cm|dm|m|km)\s*$/,
+          '\\,\\text{$1}'
+        );
+      }
+
+      return /\\[a-zA-Z]+/.test(option)
+        ? `$${option}$`
+        : option;
+});
+
+newQ.id = quizData.length + 1;
+quizData.push(newQ);
 
     document.getElementById('total').innerText = quizData.length;
 
