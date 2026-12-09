@@ -111,9 +111,15 @@ function isDuplicate(question) {
 }
 
 // Generowanie nowego zadania
+let isGenerating = false;
+
 async function generateNewTask() {
+  if (isGenerating) return;
+
   const btn = document.getElementById('generate-ai-btn');
   const originalText = btn.innerHTML;
+
+  isGenerating = true;
 
   btn.disabled = true;
   btn.innerHTML = `<span class="loader"></span> Generowanie...`;
@@ -250,6 +256,7 @@ quizData.push(newQ);
     console.error(err);
 
   } finally {
+    isGenerating = false;
     btn.disabled = false;
     btn.innerHTML = originalText;
   }
