@@ -21,6 +21,8 @@ const quizData = [
 ];
 
 let userScore = 0;
+const answeredQuestions = new Set();
+const quizStartedAt = performance.now();
 
 // Inicjalizacja quizu
 function initQuiz() {
@@ -61,6 +63,10 @@ function initQuiz() {
 
 // Sprawdzanie odpowiedzi
 function checkAnswer(qIdx, selectedIdx, btn) {
+  if (answeredQuestions.has(qIdx)) return;
+
+  answeredQuestions.add(qIdx);
+
   const q = quizData[qIdx];
   const card = document.getElementById(`card-${qIdx}`);
   const buttons = card.querySelectorAll('.btn-option');
@@ -264,3 +270,57 @@ quizData.push(newQ);
 
 // Uruchomienie quizu
 window.onload = initQuiz;
+
+// Podsumowanie wyników quizu
+function showSummary() {
+  const answered = answeredQuestions.size;
+  const total = quizData.length;
+  const incorrect = answered - userScore;
+
+  const percent = answered
+    ? Math.round(userScore / answered * 100)
+    : 0;
+
+  const elapsed = Math.floor(
+    (performance.now() - quizStartedAt) / 1000
+  );
+
+  const minutes = String(
+    Math.floor(elapsed / 60)
+  ).padStart(2, '0');
+
+  const seconds = String(
+    elapsed % 60
+  ).padStart(2, '0');
+
+  document.getElementById('summary-percent').textContent =
+    `${percent}%`;
+
+  document.getElementById('summary-ring').style.setProperty(
+    '--progress', `${percent}%`
+  );
+
+  document.getElementById('summary-answered').textContent =
+    `${answered} / ${total}`;
+
+  document.getElementById('summary-time').textContent =
+    `${minutes}:${seconds}`;
+
+  document.getElementById('summary-correct').textContent =
+    userScore;
+
+  document.getElementById('summary-incorrect').textContent =
+    incorrect;
+
+  document.getElementById('summary-unanswered').textContent =
+    total - answered;
+
+  const dialog = document.getElementById('summary-dialog');
+
+  if (!dialog.open) dialog.showModal();
+}
+
+// Zamknięcie podsumowania
+function closeSummary() {
+  document.getElementById('summary-dialog').close();
+}
