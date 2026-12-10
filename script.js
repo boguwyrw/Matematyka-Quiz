@@ -16,7 +16,7 @@ const quizData = [
     options: ["70°", "80°", "110°", "140°"],
     correct: 0,
     hint: "Suma kątów przyległych wynosi $180^\\circ$. Ułóż równanie $x + (x + 40^\\circ) = 180^\\circ$.",
-    explanation: "$2x + 40^\\circ = 180^\\circ \\implies 2x = 140^\\circ \\implies x = 70^\\circ$."
+    explanation: "$2x + 40^\\circ = 180^\\circ$ ⇒ $2x = 140^\\circ$ ⇒ $x = 70^\\circ$."
   }
 ];
 
