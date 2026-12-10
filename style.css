@@ -305,3 +305,11 @@ p.subtitle {
     margin-top: 15px;
     padding: 12px;
 }
+
+.box-explanation,
+.box-hint {
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+    overflow-x: auto;
+}
