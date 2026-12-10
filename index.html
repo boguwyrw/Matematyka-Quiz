@@ -7,7 +7,47 @@
   
   <!-- Podłączenie stylów CSS -->
   <link rel="stylesheet" href="style.css">
+  <dialog id="summary-dialog">
+    <h2>Podsumowanie quizu</h2>
+    <p class="summary-subtitle">Figury na płaszczyźnie</p>
 
+    <div id="summary-ring" class="summary-ring">
+        <div class="summary-ring-inner">
+            <strong id="summary-percent">0%</strong>
+            <span>Twój wynik</span>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-stat">
+            <span>Rozwiązane zadania</span>
+            <strong id="summary-answered">0 / 0</strong>
+        </div>
+
+        <div class="summary-stat">
+            <span>Łączny czas</span>
+            <strong id="summary-time">00:00</strong>
+        </div>
+
+        <div class="summary-stat">
+            <span>Poprawne odpowiedzi</span>
+            <strong id="summary-correct">0</strong>
+        </div>
+
+        <div class="summary-stat">
+            <span>Błędne odpowiedzi</span>
+            <strong id="summary-incorrect">0</strong>
+        </div>
+    </div>
+
+    <p>Zadania bez odpowiedzi: 
+        <strong id="summary-unanswered">0</strong>
+    </p>
+
+    <button class="btn btn-summary" onclick="closeSummary()">
+        Wróć do rozwiązywania zadań
+    </button>
+  </dialog>
   <!-- MathJax do renderowania wzorów LaTeX ($...$) -->
   <script>
     MathJax = {
@@ -32,6 +72,9 @@
     <div class="score-board">
       <div>Wynik: <strong id="score">0</strong> / <strong id="total">0</strong></div>
       <button class="btn btn-ai" id="generate-ai-btn" onclick="generateNewTask()">Wygeneruj nowe zadanie</button>
+      <button class="btn btn-summary" onclick="showSummary()">
+    📊 Podsumowanie
+      </button>
     </div>
 
     <div id="quiz-container">
