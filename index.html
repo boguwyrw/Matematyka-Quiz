@@ -7,6 +7,41 @@
   
   <!-- Podłączenie stylów CSS -->
   <link rel="stylesheet" href="style.css">
+  
+  <!-- MathJax do renderowania wzorów LaTeX ($...$) -->
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<footer>Ta strona została wygenerowana z pomocą AI.</footer>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Figury na Płaszczyźnie 📐</h1>
+      <p class="subtitle">Interaktywny zestaw zadań szkolnych z geometrii</p>
+    </header>
+
+    <div class="score-board">
+      <div>Wynik: <strong id="score">0</strong> / <strong id="total">0</strong></div>
+      <button class="btn btn-ai" id="generate-ai-btn" onclick="generateNewTask()">Wygeneruj nowe zadanie</button>
+      <button class="btn btn-summary" onclick="showSummary()">
+    📊 Podsumowanie
+      </button>
+    </div>
+
+    <div id="quiz-container">
+      <!-- Zadania renderowane dynamicznie przez script.js -->
+    </div>
+  </div>
+
   <dialog id="summary-dialog">
     <h2>Podsumowanie quizu</h2>
     <p class="summary-subtitle">Figury na płaszczyźnie</p>
@@ -48,40 +83,6 @@
         Wróć do rozwiązywania zadań
     </button>
   </dialog>
-  <!-- MathJax do renderowania wzorów LaTeX ($...$) -->
-  <script>
-    MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']]
-      },
-      svg: { fontCache: 'global' }
-    };
-  </script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
-</head>
-<footer>Ta strona została wygenerowana z pomocą AI.</footer>
-<body>
-
-  <div class="container">
-    <header>
-      <h1>Figury na Płaszczyźnie 📐</h1>
-      <p class="subtitle">Interaktywny zestaw zadań szkolnych z geometrii</p>
-    </header>
-
-    <div class="score-board">
-      <div>Wynik: <strong id="score">0</strong> / <strong id="total">0</strong></div>
-      <button class="btn btn-ai" id="generate-ai-btn" onclick="generateNewTask()">Wygeneruj nowe zadanie</button>
-      <button class="btn btn-summary" onclick="showSummary()">
-    📊 Podsumowanie
-      </button>
-    </div>
-
-    <div id="quiz-container">
-      <!-- Zadania renderowane dynamicznie przez script.js -->
-    </div>
-  </div>
-
   <!-- Podłączenie skryptu JS -->
   <script src="script.js"></script>
 </body>
