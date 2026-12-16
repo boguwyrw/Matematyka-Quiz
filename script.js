@@ -131,7 +131,8 @@ async function generateNewTask() {
     btn.disabled = true;
     btn.innerHTML = `<span class="loader"></span> Generowanie...`;
   }
-
+  
+  try {
     const newQ = taskQueue.shift() ?? await fetchTask();
     newQ.id = quizData.length + 1;
     quizData.push(newQ);
