@@ -111,7 +111,7 @@ function normalizeQuestion(question) {
 function isDuplicate(question) {
   const normalized = normalizeQuestion(question);
 
-  return quizData.some(q =>
+  return [...quizData, ...taskQueue].some(q =>
     normalizeQuestion(q.question) === normalized
   );
 }
@@ -127,96 +127,15 @@ async function generateNewTask() {
 
   isGenerating = true;
 
-  btn.disabled = true;
-  btn.innerHTML = `<span class="loader"></span> Generowanie...`;
+  if (taskQueue.length === 0) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="loader"></span> Generowanie...`;
+  }
 
-  const maxAttempts = 3;
-
-  try {
-    let newQ = null;
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-
-      const response = await fetch(WORKER_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          topic: "geometria płaska",
-          previousQuestions: quizData.map(q => q.question)
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.text();
-
-        throw new Error(
-          `HTTP ${response.status}: ${errorData}`
-        );
-      }
-
-      const candidate = await response.json();
-
-      if (
-        !candidate ||
-        typeof candidate.question !== 'string' ||
-        !candidate.question.trim() ||
-        !Array.isArray(candidate.options) ||
-        candidate.options.length !== 4 ||
-        !candidate.options.every(opt => typeof opt === 'string') ||
-        !Number.isInteger(candidate.correct) ||
-        candidate.correct < 0 ||
-        candidate.correct > 3 ||
-        typeof candidate.hint !== 'string' ||
-        typeof candidate.explanation !== 'string'
-      ) {
-        console.warn("Nieprawidłowa struktura zadania.");
-        continue;
-      }
-
-      if (isDuplicate(candidate.question)) {
-        console.warn(
-          `Wykryto duplikat. Próba ${attempt}/${maxAttempts}`
-        );
-
-        continue;
-      }
-
-      newQ = candidate;
-      break;
-    }
-
-    if (!newQ) {
-      throw new Error(
-        "Nie udało się wygenerować nowego, unikalnego zadania po 3 próbach."
-      );
-    }
-
-    newQ.options = newQ.options.map(option => {
-      option = option.trim();
-
-      if (/\$|\\\(|\\\[/.test(option)) {
-        return option;
-      }
-
-      const wrappedText = option.match(/^\\text\{([\s\S]*)\}$/);
-    
-      if (wrappedText && /\\(?:sqrt|frac|dfrac|tfrac)\b/.test(wrappedText[1])) {
-        option = wrappedText[1].replace(
-          /\s+(mm|cm|dm|m|km)\s*$/,
-          '\\,\\text{$1}'
-        );
-      }
-
-      return /\\[a-zA-Z]+/.test(option)
-        ? `$${option}$`
-        : option;
-});
-
-newQ.id = quizData.length + 1;
-quizData.push(newQ);
-
+    const newQ = taskQueue.shift() ?? await fetchTask();
+    newQ.id = quizData.length + 1;
+    quizData.push(newQ);
+  
     document.getElementById('total').innerText = quizData.length;
 
     const container = document.getElementById('quiz-container');
@@ -269,7 +188,10 @@ quizData.push(newQ);
 }
 
 // Uruchomienie quizu
-window.onload = initQuiz;
+window.onload = () => {
+  initQuiz();
+  refillQueue();
+};
 
 // Podsumowanie wyników quizu
 function showSummary() {
@@ -318,6 +240,100 @@ function showSummary() {
   const dialog = document.getElementById('summary-dialog');
 
   if (!dialog.open) dialog.showModal();
+}
+
+async function fetchTask() {
+  const maxAttempts = 3;
+  let newQ = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const response = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: "geometria płaska",
+        previousQuestions: [...quizData, ...taskQueue].map(q => q.question)
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(`HTTP ${response.status}: ${errorData}`);
+    }
+
+    const candidate = await response.json();
+
+    if (
+      !candidate ||
+      typeof candidate.question !== 'string' ||
+      !candidate.question.trim() ||
+      !Array.isArray(candidate.options) ||
+      candidate.options.length !== 4 ||
+      !candidate.options.every(opt => typeof opt === 'string') ||
+      !Number.isInteger(candidate.correct) ||
+      candidate.correct < 0 ||
+      candidate.correct > 3 ||
+      typeof candidate.hint !== 'string' ||
+      typeof candidate.explanation !== 'string'
+    ) {
+      console.warn("Nieprawidłowa struktura zadania.");
+      continue;
+    }
+
+    if (isDuplicate(candidate.question)) {
+      console.warn(`Wykryto duplikat. Próba ${attempt}/${maxAttempts}`);
+      continue;
+    }
+
+    newQ = candidate;
+    break;
+  }
+
+  if (!newQ) {
+    throw new Error("Nie udało się wygenerować nowego, unikalnego zadania po 3 próbach.");
+  }
+
+  newQ.options = newQ.options.map(option => {
+    option = option.trim();
+
+    if (/\$|\\\(|\\\[/.test(option)) {
+      return option;
+    }
+
+    const wrappedText = option.match(/^\\text\{([\s\S]*)\}$/);
+
+    if (wrappedText && /\\(?:sqrt|frac|dfrac|tfrac)\b/.test(wrappedText[1])) {
+      option = wrappedText[1].replace(
+        /\s+(mm|cm|dm|m|km)\s*$/,
+        '\\,\\text{$1}'
+      );
+    }
+
+    return /\\[a-zA-Z]+/.test(option)
+      ? `$${option}$`
+      : option;
+  });
+
+  return newQ;
+}
+
+const QUEUE_SIZE = 5;
+const taskQueue = [];
+let isRefilling = false;
+
+async function refillQueue() {
+  if (isRefilling) return;
+  isRefilling = true;
+
+  try {
+    while (taskQueue.length < QUEUE_SIZE) {
+      taskQueue.push(await fetchTask());
+    }
+  } catch (e) {
+    console.error(e); // bez alertu, kolejna próba przy następnym kliknięciu
+  } finally {
+    isRefilling = false;
+  }
 }
 
 // Zamknięcie podsumowania
